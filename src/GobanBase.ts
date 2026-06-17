@@ -99,6 +99,13 @@ export interface GobanConfig extends GobanEngineConfig, PuzzleConfig {
     variation_stone_opacity?: number;
     stone_font_scale?: number;
 
+    /**
+     * Rotates the board display clockwise by the given number of degrees.
+     * Only 0, 90, 180, and 270 are supported. Defaults to 0.
+     * Rotation is purely visual: all engine coordinates remain unchanged.
+     */
+    rotation?: 0 | 90 | 180 | 270;
+
     //
     auth?: string;
     time_control?: JGOFTimeControl;
@@ -186,6 +193,7 @@ export interface StateUpdateEvents {
 export interface GobanEvents extends StateUpdateEvents {
     "destroy": () => void;
     "update": () => void;
+    "rotation": (degrees: 0 | 90 | 180 | 270) => void;
     "chat-reset": () => void;
     "error": (d: any) => void;
     "gamedata": (d: any) => void;

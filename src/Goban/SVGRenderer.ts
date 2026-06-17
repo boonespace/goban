@@ -1359,8 +1359,31 @@ export class SVGRenderer extends Goban implements GobanSVGInterface {
             oy = -ss * this.bounds.top;
         }
 
-        const l = i * ss + ox;
-        const t = j * ss + oy;
+        /* Map engine coordinates (i, j) to visual grid coordinates (vi, vj)
+         * according to the current rotation setting.
+         * Rotation is clockwise:
+         *   0°:   (vi, vj) = (i,        j)
+         *   90°:  (vi, vj) = (H-1-j,    i)
+         *   180°: (vi, vj) = (W-1-i,    H-1-j)
+         *   270°: (vi, vj) = (j,         W-1-i)
+         */
+        let vi = i;
+        let vj = j;
+        const W = this.width;
+        const H = this.height;
+        if (this.rotation === 90) {
+            vi = H - 1 - j;
+            vj = i;
+        } else if (this.rotation === 180) {
+            vi = W - 1 - i;
+            vj = H - 1 - j;
+        } else if (this.rotation === 270) {
+            vi = j;
+            vj = W - 1 - i;
+        }
+
+        const l = vi * ss + ox;
+        const t = vj * ss + oy;
 
         let transform = `translate(${l},${t})`;
 

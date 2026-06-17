@@ -374,6 +374,16 @@ export abstract class Goban extends OGSConnectivity {
         return Math.floor(display_width / n_squares);
     }
 
+    // Rotates the board display clockwise by the given number of degrees.
+    public setRotation(degrees: 0 | 90 | 180 | 270): void {
+        if (this.rotation === degrees) {
+            return;
+        }
+        this.rotation = degrees;
+        this.emit("rotation", degrees);
+        this.redraw(true);
+    }
+
     public setLabelPosition(label_position: LabelPosition) {
         this.draw_top_labels = label_position === "all" || label_position.indexOf("top") >= 0;
         this.draw_left_labels = label_position === "all" || label_position.indexOf("left") >= 0;

@@ -106,6 +106,12 @@ export abstract class GobanInteractive extends GobanBase {
     public stalling_score_estimate?: StallingScoreEstimate;
     public width: number;
 
+    /**
+     * Current board rotation in clockwise degrees (0 | 90 | 180 | 270).
+     * Visual-only: engine coordinates are always in the original orientation.
+     */
+    public rotation: 0 | 90 | 180 | 270 = 0;
+
     public pause_control?: AdHocPauseControl;
     public paused_since?: number;
     public chat_log: GobanChatLog = [];
@@ -317,6 +323,7 @@ export abstract class GobanInteractive extends GobanBase {
 
         this.width = config.width || 19;
         this.height = config.height || 19;
+        this.rotation = config.rotation || 0;
         this.bounds = config.bounds || {
             top: 0,
             left: 0,
@@ -603,6 +610,29 @@ export abstract class GobanInteractive extends GobanBase {
             i = -1;
             j = -1;
         }
+
+        /* Apply inverse rotation to map visual (i,j) back to engine (i,j) */
+        if (i >= 0 && j >= 0 && this.rotation !== 0) {
+            const W = this.width;
+            const H = this.height;
+            let ri = i;
+            let rj = j;
+            if (this.rotation === 90) {
+                // visual (i,j) came from engine (j, W-1-i)  =>  inverse: engine_i=W-1-j_vis, engine_j=i_vis
+                // But since width/height may swap for non-square boards, use bounded dims here.
+                ri = j;
+                rj = W - 1 - i;
+            } else if (this.rotation === 180) {
+                ri = W - 1 - i;
+                rj = H - 1 - j;
+            } else if (this.rotation === 270) {
+                ri = H - 1 - j;
+                rj = i;
+            }
+            i = ri;
+            j = rj;
+        }
+
         return { i: i, j: j, valid: i >= 0 && j >= 0 && i < this.width && j < this.height };
     }
     public setAnalyzeTool(tool: AnalysisTool, subtool: AnalysisSubTool | undefined | null) {
