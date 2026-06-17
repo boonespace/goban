@@ -3755,21 +3755,21 @@ export class SVGRenderer extends Goban implements GobanSVGInterface {
 
             const place = (ch: string, x: number, y: number): void => {
                 /* places centered (horizontally & vertically) text at x,y */
-                const ox = 0;
-                const oy = this.square_size / 6;
+                const dy = this.square_size / 6;
 
                 const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-                text.setAttribute("x", (x + ox).toFixed(0));
-                text.setAttribute("y", (y + oy).toFixed(0));
-                text.setAttribute("font-size", `${Math.round(text_size)}px`);
+                text.setAttribute("x", x.toFixed(0));
+                text.setAttribute("y", y.toFixed(0));
                 text.setAttribute("font-size", `${Math.round(text_size)}px`);
                 text.setAttribute("font-weight", bold_or_not);
                 text.setAttribute("fill", this.theme_board.getLabelTextColor());
                 text.textContent = ch;
                 this.coordinate_labels_layer!.appendChild(text);
+                text.setAttribute("transform", `rotate(-${this.rotation}, ${x}, ${y}) translate(0, ${dy})`);
             };
             const v_place = (ch: string, x: number, y: number): void => {
                 /* places centered (horizontally & vertically) text at x,y, with text going down vertically. */
+                const dy = this.square_size / 6;
                 for (let i = 0; i < ch.length; ++i) {
                     //const xx = x - text_size / 2;
                     const H = text_size;
@@ -3777,10 +3777,27 @@ export class SVGRenderer extends Goban implements GobanSVGInterface {
                     let yy = y + text_size / 2.5;
 
                     if (ch.length === 2) {
-                        yy = yy - H * 0.5 + i * H;
+                        if (this.rotation===0) {
+                            yy = yy - H * 0.5 + i * H;
+                        } else if (this.rotation===90) {
+                            yy = yy + H * 0.5 - i * H;
+                        } else if (this.rotation===180) {
+                            yy = yy + H * 0.5 - i * H;
+                        } else {
+                            yy = yy - H * 0.5 + i * H;
+                        }
                     }
                     if (ch.length === 3) {
-                        yy = yy - H * 1 + i * H + 0.5;
+                        if (this.rotation===0) {
+                            yy = yy - H * 1 + i * H + 0.5;
+                        } else if (this.rotation===90) {
+                            yy = yy + H * 1 - i * H - 0.5;
+                        } else if (this.rotation===180) {
+                            yy = yy + H * 1 - i * H - 0.5;
+                        } else {
+                            yy = yy - H * 1 + i * H + 0.5;
+                        }
+                        
                     }
 
                     const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -3791,6 +3808,7 @@ export class SVGRenderer extends Goban implements GobanSVGInterface {
                     text.setAttribute("fill", this.theme_board.getLabelTextColor());
                     text.textContent = ch[i];
                     this.coordinate_labels_layer!.appendChild(text);
+                    text.setAttribute("transform", `rotate(-${this.rotation}, ${xx}, ${yy}) translate(0, ${dy})`);
                 }
             };
 
@@ -3896,6 +3914,14 @@ export class SVGRenderer extends Goban implements GobanSVGInterface {
             }
 
             this.svg.appendChild(this.coordinate_labels_layer);
+            const totalWidth = this.metrics.width;
+            const totalHeight = this.metrics.height;
+            const centerX = totalWidth / 2;
+            const centerY = totalHeight / 2;
+            this.coordinate_labels_layer.setAttribute(
+                "transform",
+                `rotate(${this.rotation} ${centerX} ${centerY})`
+            );
         }
     }
 
