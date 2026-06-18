@@ -650,18 +650,97 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
         }
     }
     private xy2pen(x: number, y: number): [number, number] {
-        const lx = this.draw_left_labels ? 0.0 : 1.0;
-        const ly = this.draw_top_labels ? 0.0 : 1.0;
-        return [
-            Math.round((x / this.square_size + lx) * 64),
-            Math.round((y / this.square_size + ly) * 64),
-        ];
-    }
-    private pen2xy(x: number, y: number): [number, number] {
+        const bW = this.width;
+        const bH = this.height;
+
+        const leftLabelCols = +this.draw_left_labels;
+        const topLabelRows  = +this.draw_top_labels;
+        const original_canvas_W = (leftLabelCols + bW + (+this.draw_right_labels)) * this.square_size;
+        const original_canvas_H = (topLabelRows + bH + (+this.draw_bottom_labels)) * this.square_size;
+
+        const isTransposed = this.rotation === 90 || this.rotation === 270;
+        const current_canvas_W = isTransposed ? original_canvas_H : original_canvas_W;
+        const current_canvas_H = isTransposed ? original_canvas_W : original_canvas_H;
+
+        const current_cx = current_canvas_W / 2;
+        const current_cy = current_canvas_H / 2;
+
+        const orig_cx = original_canvas_W / 2;
+        const orig_cy = original_canvas_H / 2;
+
+        let raw_pixel_x = x;
+        let raw_pixel_y = y;
+
+        switch (this.rotation) {
+            case 90:
+                raw_pixel_x = orig_cx + (y - current_cy);
+                raw_pixel_y = orig_cy - (x - current_cx);
+                break;
+            case 180:
+                raw_pixel_x = orig_cx - (x - current_cx);
+                raw_pixel_y = orig_cy - (y - current_cy);
+                break;
+            case 270:
+                raw_pixel_x = orig_cx - (y - current_cy);
+                raw_pixel_y = orig_cy + (x - current_cx);
+                break;
+            case 0:
+            default:
+                break;
+        }
+
         const lx = this.draw_left_labels ? 0.0 : 1.0;
         const ly = this.draw_top_labels ? 0.0 : 1.0;
 
-        return [(x / 64 - lx) * this.square_size, (y / 64 - ly) * this.square_size];
+        return [
+            Math.round((raw_pixel_x / this.square_size + lx) * 64),
+            Math.round((raw_pixel_y / this.square_size + ly) * 64),
+        ];
+    }
+
+    private pen2xy(x: number, y: number): [number, number] {
+        const bW = this.width;
+        const bH = this.height;
+
+        const lx = this.draw_left_labels ? 0.0 : 1.0;
+        const ly = this.draw_top_labels ? 0.0 : 1.0;
+
+        const raw_pixel_x = (x / 64 - lx) * this.square_size;
+        const raw_pixel_y = (y / 64 - ly) * this.square_size;
+
+        const leftLabelCols = +this.draw_left_labels;
+        const topLabelRows  = +this.draw_top_labels;
+        const original_canvas_W = (leftLabelCols + bW + (+this.draw_right_labels)) * this.square_size;
+        const original_canvas_H = (topLabelRows + bH + (+this.draw_bottom_labels)) * this.square_size;
+
+        const cx = original_canvas_W / 2;
+        const cy = original_canvas_H / 2;
+
+        let visual_pixel_x = raw_pixel_x;
+        let visual_pixel_y = raw_pixel_y;
+
+        switch (this.rotation) {
+            case 90:
+                // (x, y) -> (cx - (y - cy), cy + (x - cx))
+                visual_pixel_x = cx - (raw_pixel_y - cy);
+                visual_pixel_y = cy + (raw_pixel_x - cx);
+                break;
+            case 180:
+                // (x, y) -> (cx - (x - cx), cy - (y - cy))
+                visual_pixel_x = cx - (raw_pixel_x - cx);
+                visual_pixel_y = cy - (raw_pixel_y - cy);
+                break;
+            case 270:
+                // (x, y) -> (cx + (y - cy), cy - (x - cx))
+                visual_pixel_x = cx + (raw_pixel_y - cy);
+                visual_pixel_y = cy - (raw_pixel_x - cx);
+                break;
+            case 0:
+            default:
+                break;
+        }
+
+        return [visual_pixel_x, visual_pixel_y];
     }
     private setPenStyle(color: string): void {
         if (!this.pen_ctx) {
@@ -2865,7 +2944,6 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
                 } else {
                     place(lbl, px, y);
                 }
-                    break;
             }
         };
 
