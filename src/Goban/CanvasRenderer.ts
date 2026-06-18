@@ -1262,6 +1262,33 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
             oy = -s * this.bounds.top;
         }
 
+        /*
+         * Map engine coordinates (i, j) → visual grid coordinates (vi, vj).
+         * Same transform used in SVGRenderer.cellDraw / drawLines.
+         *   0°  : (vi, vj) = (i,       j)
+         *   90° : (vi, vj) = (H-1-j,   i)
+         *   180°: (vi, vj) = (W-1-i,   H-1-j)
+         *   270°: (vi, vj) = (j,        W-1-i)
+         */
+        const W = this.width;
+        const H = this.height;
+        let vi = i;
+        let vj = j;
+        if (this.rotation === 90) {
+            vi = H - 1 - j;
+            vj = i;
+        } else if (this.rotation === 180) {
+            vi = W - 1 - i;
+            vj = H - 1 - j;
+        } else if (this.rotation === 270) {
+            vi = j;
+            vj = W - 1 - i;
+        }
+
+        /* Visual board dimensions (swapped for 90°/270°) */
+        const visualW = (this.rotation === 90 || this.rotation === 270) ? H : W;
+        const visualH = (this.rotation === 90 || this.rotation === 270) ? W : H;
+
         let cx: number;
         let cy: number;
         let draw_last_move = !this.dont_draw_last_move;
@@ -1331,10 +1358,10 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
 
         /* clear and draw lines */
         {
-            const l = i * s + ox;
-            const r = (i + 1) * s + ox;
-            const t = j * s + oy;
-            const b = (j + 1) * s + oy;
+            const l = vi * s + ox;
+            const r = (vi + 1) * s + ox;
+            const t = vj * s + oy;
+            const b = (vj + 1) * s + oy;
 
             ctx.clearRect(l, t, r - l, b - t);
             if (this.shadow_ctx) {
@@ -1372,20 +1399,20 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
             let ey = b;
             const my = (t + b) / 2 - this.metrics.offset;
 
-            if (i === 0) {
+            if (vi === 0) {
                 sx += this.metrics.mid;
             }
-            if (i === this.width - 1) {
+            if (vi === visualW - 1) {
                 ex -= this.metrics.mid;
             }
-            if (j === 0) {
+            if (vj === 0) {
                 sy += this.metrics.mid;
             }
-            if (j === this.height - 1) {
+            if (vj === visualH - 1) {
                 ey -= this.metrics.mid;
             }
 
-            if (i === this.width - 1 && j === this.height - 1) {
+            if (vi === visualW - 1 && vj === visualH - 1) {
                 if (mx === ex && my === ey) {
                     ex += 1;
                     ey += 1;
@@ -2891,7 +2918,7 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
                                 this.square_size +
                             this.square_size / 2;
                         v_place(chinese_japanese_numbers[c], x, y);
-                    }
+                }
                     break;
             }
         };
@@ -2920,18 +2947,18 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
             ctx.fillStyle = this.theme_board.getLabelTextColor();
             ctx.save();
 
-            if (this.draw_top_labels && this.bounds.top === 0) {
+                if (this.draw_top_labels && this.bounds.top === 0) {
                 drawHorizontal(this.draw_left_labels ? 1 : 0, 0);
-            }
+                }
             if (this.draw_bottom_labels && this.bounds.bottom === this.height - 1) {
                 drawHorizontal(
                     this.draw_left_labels ? 1 : 0,
                     +this.draw_top_labels + this.bounded_height,
                 );
-            }
-            if (this.draw_left_labels && this.bounds.left === 0) {
+                }
+                if (this.draw_left_labels && this.bounds.left === 0) {
                 drawVertical(0, this.draw_top_labels ? 1 : 0);
-            }
+                }
             if (this.draw_right_labels && this.bounds.right === this.width - 1) {
                 drawVertical(+this.draw_left_labels + this.bounded_width, +this.draw_top_labels);
             }
