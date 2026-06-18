@@ -2838,86 +2838,32 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
             }
         };
 
-        const drawHorizontal = (i: number, j: number): void => {
-            switch (this.getCoordinateDisplaySystem()) {
-                case "A1":
-                    for (let c = 0; c < this.width; ++i, ++c) {
-                        const x =
-                            (i -
-                                this.bounds.left -
-                                (this.bounds.left > 0 ? +this.draw_left_labels : 0)) *
-                                this.square_size +
-                            this.square_size / 2;
-                        const y = j * this.square_size + this.square_size / 2;
-                        place(encodePrettyXCoordinate(c), x, y);
-                    }
-                    break;
-                case "1-1":
-                    for (let c = 0; c < this.width; ++i, ++c) {
-                        const x =
-                            (i -
-                                this.bounds.left -
-                                (this.bounds.left > 0 ? +this.draw_left_labels : 0)) *
-                                this.square_size +
-                            this.square_size / 2;
-                        const y = j * this.square_size + this.square_size / 2;
-                        place("" + (c + 1), x, y);
-                    }
-                    break;
+        const drawHorizStrip = (
+            py: number,
+            count: number,
+            startVisualCol: number,
+            labelFn: (vc: number) => string,
+        ): void => {
+            for (let vc = 0; vc < count; vc++) {
+                const x = (startVisualCol + vc) * this.square_size + this.square_size / 2;
+                place(labelFn(vc), x, py);
             }
         };
 
-        const drawVertical = (i: number, j: number): void => {
-            switch (this.getCoordinateDisplaySystem()) {
-                case "A1":
-                    for (let c = 0; c < this.height; ++j, ++c) {
-                        const x = i * this.square_size + this.square_size / 2;
-                        const y =
-                            (j -
-                                this.bounds.top -
-                                (this.bounds.top > 0 ? +this.draw_top_labels : 0)) *
-                                this.square_size +
-                            this.square_size / 2;
-                        place("" + (this.height - c), x, y);
-                    }
-                    break;
-                case "1-1":
-                    const chinese_japanese_numbers = [
-                        "一",
-                        "二",
-                        "三",
-                        "四",
-                        "五",
-                        "六",
-                        "七",
-                        "八",
-                        "九",
-                        "十",
-                        "十一",
-                        "十二",
-                        "十三",
-                        "十四",
-                        "十五",
-                        "十六",
-                        "十七",
-                        "十八",
-                        "十九",
-                        "二十",
-                        "二十一",
-                        "二十二",
-                        "二十三",
-                        "二十四",
-                        "二十五",
-                    ];
-                    for (let c = 0; c < this.height; ++j, ++c) {
-                        const x = i * this.square_size + this.square_size / 2;
-                        const y =
-                            (j -
-                                this.bounds.top -
-                                (this.bounds.top > 0 ? +this.draw_top_labels : 0)) *
-                                this.square_size +
-                            this.square_size / 2;
-                        v_place(chinese_japanese_numbers[c], x, y);
+        const drawVertStrip = (
+            px: number,
+            count: number,
+            startVisualRow: number,
+            labelFn: (vr: number) => string,
+        ): void => {
+            for (let vr = 0; vr < count; vr++) {
+                const y = (startVisualRow + vr) * this.square_size + this.square_size / 2;
+                const lbl = labelFn(vr);
+                const isPureNumber = /^\d+$/.test(lbl);
+                if (this.getCoordinateDisplaySystem() === "1-1" && lbl.length > 1 && !isPureNumber) {
+                    v_place(lbl, px, y);
+                } else {
+                    place(lbl, px, y);
                 }
                     break;
             }
@@ -2947,20 +2893,89 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
             ctx.fillStyle = this.theme_board.getLabelTextColor();
             ctx.save();
 
+            const chinese_japanese_numbers = [
+                "一","二","三","四","五","六","七","八","九","十",
+                "十一","十二","十三","十四","十五","十六","十七","十八","十九","二十",
+                "二十一","二十二","二十三","二十四","二十五",
+            ];
+            const coordSys = this.getCoordinateDisplaySystem();
+            const bW = this.width;
+            const bH = this.height;
+
+            const colLabel = (c: number): string =>
+                coordSys === "1-1" ? "" + (c + 1) : encodePrettyXCoordinate(c);
+            const rowLabel = (r: number): string =>
+                coordSys === "1-1"
+                    ? (chinese_japanese_numbers[r] ?? "" + (r + 1))
+                    : "" + (bH - r);
+
+            const isTransposed = this.rotation === 90 || this.rotation === 270;
+            const visualW = isTransposed ? bH : bW;
+            const visualH = isTransposed ? bW : bH;
+
+            const leftLabelCols = +this.draw_left_labels;
+            const topLabelRows  = +this.draw_top_labels;
+            
+            const startVisualCol = leftLabelCols;
+            const startVisualRow = topLabelRows;
+
+            const topStripY    = this.square_size / 2;
+            const bottomStripY = (topLabelRows + visualH) * this.square_size + this.square_size / 2;
+            const leftStripX   = this.square_size / 2;
+            const rightStripX  = (leftLabelCols + visualW) * this.square_size + this.square_size / 2;
+
+            if (this.rotation === 0) {
                 if (this.draw_top_labels && this.bounds.top === 0) {
-                drawHorizontal(this.draw_left_labels ? 1 : 0, 0);
+                    drawHorizStrip(topStripY, visualW, startVisualCol, (vc) => colLabel(vc));
                 }
-            if (this.draw_bottom_labels && this.bounds.bottom === this.height - 1) {
-                drawHorizontal(
-                    this.draw_left_labels ? 1 : 0,
-                    +this.draw_top_labels + this.bounded_height,
-                );
+                if (this.draw_bottom_labels && this.bounds.bottom === bH - 1) {
+                    drawHorizStrip(bottomStripY, visualW, startVisualCol, (vc) => colLabel(vc));
                 }
                 if (this.draw_left_labels && this.bounds.left === 0) {
-                drawVertical(0, this.draw_top_labels ? 1 : 0);
+                    drawVertStrip(leftStripX, visualH, startVisualRow, (vr) => rowLabel(vr));
                 }
-            if (this.draw_right_labels && this.bounds.right === this.width - 1) {
-                drawVertical(+this.draw_left_labels + this.bounded_width, +this.draw_top_labels);
+                if (this.draw_right_labels && this.bounds.right === bW - 1) {
+                    drawVertStrip(rightStripX, visualH, startVisualRow, (vr) => rowLabel(vr));
+                }
+            } else if (this.rotation === 90) {
+                if (this.draw_top_labels && this.bounds.left === 0) {
+                    drawHorizStrip(topStripY, visualW, startVisualCol, (vc) => rowLabel(bH - 1 - vc));
+                }
+                if (this.draw_bottom_labels && this.bounds.right === bW - 1) {
+                    drawHorizStrip(bottomStripY, visualW, startVisualCol, (vc) => rowLabel(bH - 1 - vc));
+                }
+                if (this.draw_left_labels && this.bounds.bottom === bH - 1) {
+                    drawVertStrip(leftStripX, visualH, startVisualRow, (vr) => colLabel(vr));
+                }
+                if (this.draw_right_labels && this.bounds.top === 0) {
+                    drawVertStrip(rightStripX, visualH, startVisualRow, (vr) => colLabel(vr));
+                }
+            } else if (this.rotation === 180) {
+                if (this.draw_top_labels && this.bounds.bottom === bH - 1) {
+                    drawHorizStrip(topStripY, visualW, startVisualCol, (vc) => colLabel(bW - 1 - vc));
+                }
+                if (this.draw_bottom_labels && this.bounds.top === 0) {
+                    drawHorizStrip(bottomStripY, visualW, startVisualCol, (vc) => colLabel(bW - 1 - vc));
+                }
+                if (this.draw_left_labels && this.bounds.right === bW - 1) {
+                    drawVertStrip(leftStripX, visualH, startVisualRow, (vr) => rowLabel(bH - 1 - vr));
+                }
+                if (this.draw_right_labels && this.bounds.left === 0) {
+                    drawVertStrip(rightStripX, visualH, startVisualRow, (vr) => rowLabel(bH - 1 - vr));
+                }
+            } else if (this.rotation === 270) {
+                if (this.draw_top_labels && this.bounds.right === bW - 1) {
+                    drawHorizStrip(topStripY, visualW, startVisualCol, (vc) => rowLabel(vc));
+                }
+                if (this.draw_bottom_labels && this.bounds.left === 0) {
+                    drawHorizStrip(bottomStripY, visualW, startVisualCol, (vc) => rowLabel(vc));
+                }
+                if (this.draw_left_labels && this.bounds.top === 0) {
+                    drawVertStrip(leftStripX, visualH, startVisualRow, (vr) => colLabel(bW - 1 - vr));
+                }
+                if (this.draw_right_labels && this.bounds.bottom === bH - 1) {
+                    drawVertStrip(rightStripX, visualH, startVisualRow, (vr) => colLabel(bW - 1 - vr));
+                }
             }
 
             ctx.restore();
