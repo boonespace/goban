@@ -689,8 +689,23 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
                 break;
         }
 
-        const lx = this.draw_left_labels ? 0.0 : 1.0;
-        const ly = this.draw_top_labels ? 0.0 : 1.0;
+        const l = this.draw_left_labels ? 0.0 : 1.0;
+        const r = this.draw_right_labels ? 0.0 : 1.0;
+        const t = this.draw_top_labels ? 0.0 : 1.0;
+        const b = this.draw_bottom_labels ? 0.0 : 1.0;
+
+        let lx = l;
+        let ly = t;
+        if (this.rotation===90){
+            lx = t;
+            ly = r;
+        } else if (this.rotation === 180) {
+            lx = r;
+            ly = b;
+        } else if (this.rotation === 270) {
+            lx = b;
+            ly = l;
+        }
 
         return [
             Math.round((raw_pixel_x / this.square_size + lx) * 64),
@@ -702,8 +717,23 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
         const bW = this.width;
         const bH = this.height;
 
-        const lx = this.draw_left_labels ? 0.0 : 1.0;
-        const ly = this.draw_top_labels ? 0.0 : 1.0;
+        const l = this.draw_left_labels ? 0.0 : 1.0;
+        const r = this.draw_right_labels ? 0.0 : 1.0;
+        const t = this.draw_top_labels ? 0.0 : 1.0;
+        const b = this.draw_bottom_labels ? 0.0 : 1.0;
+
+        let lx = l;
+        let ly = t;
+        if (this.rotation===90){
+            lx = t;
+            ly = r;
+        } else if (this.rotation === 180) {
+            lx = r;
+            ly = b;
+        } else if (this.rotation === 270) {
+            lx = b;
+            ly = l;
+        }
 
         const raw_pixel_x = (x / 64 - lx) * this.square_size;
         const raw_pixel_y = (y / 64 - ly) * this.square_size;
@@ -713,8 +743,12 @@ export class GobanCanvas extends Goban implements GobanCanvasInterface {
         const original_canvas_W = (leftLabelCols + bW + (+this.draw_right_labels)) * this.square_size;
         const original_canvas_H = (topLabelRows + bH + (+this.draw_bottom_labels)) * this.square_size;
 
-        const cx = original_canvas_W / 2;
-        const cy = original_canvas_H / 2;
+        const isTransposed = this.rotation === 90 || this.rotation === 270;
+        const current_canvas_W = isTransposed ? original_canvas_H : original_canvas_W;
+        const current_canvas_H = isTransposed ? original_canvas_W : original_canvas_H;
+
+        const cx = current_canvas_W / 2;
+        const cy = current_canvas_H / 2;
 
         let visual_pixel_x = raw_pixel_x;
         let visual_pixel_y = raw_pixel_y;
